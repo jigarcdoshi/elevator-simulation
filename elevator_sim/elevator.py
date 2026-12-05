@@ -131,5 +131,10 @@ class Elevator():
         cloned.waiting_passengers = list(self.waiting_passengers)
         return cloned 
 
-
-        
+    def project(
+        self,
+        current_time: int,
+        extra_passenger: Passenger | None = None
+    ) -> dict[str, int]:
+        pass 
+            
