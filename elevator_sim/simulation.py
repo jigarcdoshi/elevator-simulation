@@ -11,7 +11,7 @@ class Simulation():
         self.current_time = 0
         self.dispatcher = dispatcher
         if priority_threshold < 0: 
-            raise ValueError("Maximum wait time cannot be negative")
+            raise ValueError("Priority threshold cannot be negative")
         if num_floors < 2: 
             raise ValueError(f"Building Configuration issue: num of floors less than 2")
         self.num_floors = num_floors

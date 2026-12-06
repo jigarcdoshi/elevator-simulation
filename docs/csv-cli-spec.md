@@ -1,6 +1,6 @@
 # Specification: CSV I/O and command-line application
 
-**Status:** Implemented and validated through benchmark and scalability experiments.
+**Status:** Implemented and verified through end-to-end execution across all three dispatching strategies.
 
 ## Objective
 Provide an executable Python package that reads passenger requests, selects one or all dispatchers, invokes the existing simulation and exports reproducible results without changing scheduling behavior.

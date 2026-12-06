@@ -1,6 +1,6 @@
 # Specification: Interactive simulation dashboard
 
-**Status:** Implemented and validated through benchmark and scalability experiments.
+**Status:** Implemented and verified locally using simulation-generated output files.
 
 ## Objective
 Provide a lightweight Python-based replay and comparison interface for the demonstration, using recorded simulation outputs rather than introducing a new frontend service or duplicating the scheduling engine.

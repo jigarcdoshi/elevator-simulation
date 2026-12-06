@@ -19,7 +19,13 @@ def main():
     parser.add_argument('--floors', type=int, default=20)
     parser.add_argument('--elevators', type=int, default=4)
     parser.add_argument('--capacity', type=int, default=8)
-    parser.add_argument('--max-wait-time', type=int, default=600)
+    parser.add_argument(
+        '--priority-threshold',
+        '--max-wait-time',
+        dest='priority_threshold',
+        type=int,
+        default=600
+    )
     parser.add_argument('--algorithm', choices=[*DISPATCHERS, 'all'], default='all')
     parser.add_argument('--out', type=Path, default=Path('output'))
     args = parser.parse_args()
