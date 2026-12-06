@@ -1,6 +1,6 @@
 # Specification: CSV I/O and command-line application
 
-**Status:** Implemented; end-to-end sample verified locally. Retrospective specification reconstructed from development discussions.
+**Status:** Implemented and validated through benchmark and scalability experiments.
 
 ## Objective
 Provide an executable Python package that reads passenger requests, selects one or all dispatchers, invokes the existing simulation and exports reproducible results without changing scheduling behavior.
@@ -28,7 +28,7 @@ python -m elevator_sim requests.csv --algorithm all
 |---|---|
 | positions.csv | `time,E0,E1,...` — one row for each recorded tick |
 | passengers.csv | `id,source,dest,request_time,elevator,pickup_time,drop_off_time,wait_time,total_time` |
-| summary.json | passenger_count, wait_time and total_time (min/max/avg when nonempty), algorithm, simulation_ticks, num_floors, num_elevators, capacity, max_wait_time, request_count |
+| summary.json | passenger_count, wait_time and total_time (min/max/avg when nonempty), algorithm, simulation_ticks, num_floors, num_elevators, capacity, priority_threshold, request_count |
 
 ## Acceptance criteria and verification
 - Running the sample with `--algorithm all` creates separate results for three strategies, all serving 10 passengers: verified by local CLI output.

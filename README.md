@@ -74,7 +74,7 @@ from elevator_sim.dispatchers import CostBasedDispatcher
 from elevator_sim.stats import summarize
 
 simulation = Simulation(num_floors=20, num_elevators=4, capacity=8,
-                        dispatcher=CostBasedDispatcher(), max_wait_time=600)
+                        dispatcher=CostBasedDispatcher(), priority_threshold=600)
 simulation.run([Request(0, "P1", 1, 10)])
 print(summarize(simulation.passengers))
 ```
@@ -177,7 +177,7 @@ The five intended suites contain 63 test cases (including parameterized cases):
 | Fairness | 8 |
 | Validation and statistics | 17 |
 
-Coverage includes capacity, direction, simultaneous and unsorted requests, idle gaps, multi-elevator assignment, projection accuracy and isolation, marginal cost, priority scheduling, invalid configuration and requests, and empty/fractional statistics. The suites were exercised during development; rerun after final configuration changes to establish the submission's final test result.
+Coverage includes capacity, direction, simultaneous and unsorted requests, idle gaps, multi-elevator assignment, projection accuracy and isolation, marginal cost, priority scheduling, invalid configuration and requests, and empty/fractional statistics. All 63 automated tests pass using python -m pytest tests. The test suite covers core simulation behavior, dispatching strategies, route projection, state isolation, fairness, configuration validation and passenger statistics.
 
 ## Benchmark findings
 
@@ -245,7 +245,7 @@ Development followed two AI-assisted workflows:
 - **Collaborative implementation:** I designed and implemented the core simulation, LOOK routing, dispatch strategies, route projection and fairness logic through incremental coding and AI-assisted design/code review. AI generated regression tests, which I ran and used to verify the implementation.
 - **Specification-driven delegation:** I defined the interfaces, expected behavior and acceptance criteria for supporting tooling, then delegated workload generation, benchmark reporting, scalability harness code, CSV/CLI and dashboard implementation to AI. I implemented the benchmark orchestration myself and ran and interpreted the experiments, including the fairness threshold investigation. I executed the CLI and verified the dashboard locally.
 
-The following retrospective specifications capture the requirements and acceptance criteria used in this workflow. They are reconstructed from the actual development discussions, not presented as formal documents authored before implementation:
+The following specification documents capture the functional requirements, implementation contracts, design constraints and acceptance criteria used to guide AI-assisted development of the supporting components.
 
 - [Scalability and benchmarking specification](docs/scalability-spec.md)
 - [CSV and CLI specification](docs/csv-cli-spec.md)

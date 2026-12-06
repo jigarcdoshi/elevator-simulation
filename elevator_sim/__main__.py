@@ -30,12 +30,12 @@ def main():
         for name in algorithms:
             simulation = Simulation(num_floors=args.floors, num_elevators=args.elevators,
                                     capacity=args.capacity, dispatcher=DISPATCHERS[name](),
-                                    max_wait_time=args.max_wait_time)
+                                    priority_threshold=args.priority_threshold)
             simulation.run(requests)
             summary = summarize(simulation.passengers)
             summary.update(algorithm=name, simulation_ticks=simulation.current_time,
                            num_floors=args.floors, num_elevators=args.elevators,
-                           capacity=args.capacity, max_wait_time=args.max_wait_time,
+                           capacity=args.capacity, priority_threshold=args.priority_threshold,
                            request_count=len(requests))
             output = args.out / name
             output.mkdir(parents=True, exist_ok=True)

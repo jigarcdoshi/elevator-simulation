@@ -2,12 +2,12 @@ import copy
 from .models import Passenger, Direction
 
 class Elevator(): 
-    def __init__(self, elevator_id, capacity, max_floor, start_floor=1, max_wait_time=600): 
+    def __init__(self, elevator_id, capacity, max_floor, start_floor=1, priority_threshold=600): 
         self.elevator_id = elevator_id
         self.capacity = capacity
         self.current_floor = start_floor 
         self.max_floor = max_floor
-        self.max_wait_time = max_wait_time
+        self.priority_threshold = priority_threshold
         self.direction = Direction.IDLE 
         self.boarded_passengers:list[Passenger] = []
         self.waiting_passengers:list[Passenger] = []  
@@ -41,22 +41,22 @@ class Elevator():
             first_waiting_passenger_time = first_waiting_passenger.request.time
             
             return ( first_waiting_passenger
-                if current_time-first_waiting_passenger_time >= self.max_wait_time else None)
+                if current_time-first_waiting_passenger_time >= self.priority_threshold else None)
         return None
     
-    def get_priority_direction(self, priorty_passenger:Passenger) -> Direction:
+    def get_priority_direction(self, priority_passenger:Passenger) -> Direction:
         # Has boarded passengers	Continue serving existing drop-off floors only
         if self.boarded_passengers:
             return self.next_direction(drop_off_only=True)
 
         # Empty and not at priority passenger's source	Move directly toward their source
-        if self.current_floor < priorty_passenger.request.source:
+        if self.current_floor < priority_passenger.request.source:
             return Direction.UP
-        elif self.current_floor > priorty_passenger.request.source:
+        elif self.current_floor > priority_passenger.request.source:
             return Direction.DOWN
         else:
             # Empty and at priority passenger's source	Return the priority passenger's desired direction
-            return priorty_passenger.direction
+            return priority_passenger.direction
         
         
     def next_direction(self, drop_off_only=False) -> Direction:
@@ -108,7 +108,7 @@ class Elevator():
        next_floor = self.current_floor + self.direction 
        
        if not(1 <= next_floor <= self.max_floor):
-           raise ValueError("Elevator movement outside building floor boundries")
+           raise ValueError("Elevator movement outside building floor boundaries")
        
        self.current_floor = next_floor
        
@@ -176,17 +176,17 @@ class Elevator():
         extra_passenger: Passenger | None = None
     ) -> dict[str, int]:
         
-        clonedElevator = self.clone()
+        cloned_elevator = self.clone()
         
         if extra_passenger is not None: 
-            clonedElevator.assign(extra_passenger)
+            cloned_elevator.assign(extra_passenger)
             
         passenger_count = (
-            len(clonedElevator.waiting_passengers)
-            + len(clonedElevator.boarded_passengers)
+            len(cloned_elevator.waiting_passengers)
+            + len(cloned_elevator.boarded_passengers)
         )
 
-        max_time = current_time + 2 * clonedElevator.max_floor * max(1, passenger_count)
+        max_time = current_time + 2 * cloned_elevator.max_floor * max(1, passenger_count)
                 
         drop_off_time_map = {} 
         
@@ -194,15 +194,15 @@ class Elevator():
             if current_time > max_time:
                 raise RuntimeError(f"Simulation exceeded maximum time of {max_time} ticks")
 
-            dropped, _ = clonedElevator.service_floor(current_time)
+            dropped, _ = cloned_elevator.service_floor(current_time)
             
             for passenger in dropped: 
                 drop_off_time_map[passenger.request.passenger_id] = current_time
         
-            if not clonedElevator.waiting_passengers and not clonedElevator.boarded_passengers:
+            if not cloned_elevator.waiting_passengers and not cloned_elevator.boarded_passengers:
                 break
             
-            clonedElevator.move()
+            cloned_elevator.move()
             current_time += 1 
         
         return drop_off_time_map

@@ -7,7 +7,7 @@ Compare Round Robin, direction-aware Nearest Car and Cost-Based dispatch on iden
 
 ## Implementation contract
 - `workloads.py`: `generate_requests(num_floors, passenger_count, arrival_window, seed=42, traffic_pattern="uniform") -> list[Request]`. Generate unique IDs, timestamps in `[0, arrival_window)`, valid distinct source/destination floors, and return requests ordered by time. Support uniform, morning rush (ground to upper floors), evening rush (upper floors to ground), and mixed (approximately equal morning/evening traffic).
-- `experiments.py`: `run_benchmark(requests, num_floors, num_elevators, capacity, max_wait_time)` constructs fresh dispatcher and simulation instances for each strategy and runs the same request list. Measure wall-clock elapsed milliseconds with `perf_counter()` around `Simulation.run()` only. Reuse `summarize()`; return per-strategy `values`, `simulation_ticks`, and `execution_time_ms`.
+- `experiments.py`: `run_benchmark(requests, num_floors, num_elevators, capacity, priority_threshold)` constructs fresh dispatcher and simulation instances for each strategy and runs the same request list. Measure wall-clock elapsed milliseconds with `perf_counter()` around `Simulation.run()` only. Reuse `summarize()`; return per-strategy `values`, `simulation_ticks`, and `execution_time_ms`.
 - `display_results(results)` prints passenger count, min/max/mean wait and total times, completion timestamp and runtime. Handle absent statistics as N/A.
 - `run_scalability_benchmark()` varies workload and building dimensions with capacity 8, seed 42 and uniform traffic. Do not expose future requests to dispatch decisions.
 

@@ -57,14 +57,14 @@ class CostBasedDispatcher(Dispatcher):
         before = elevator.project(current_time)
         after = elevator.project(current_time, passenger)
         
-        exsisting_passenger_delta = 0 
+        existing_passenger_delta = 0 
         
         new_passenger_duration = after[new_passenger_id]-current_time
         
         for passenger_id, drop_off_time in before.items(): 
-            exsisting_passenger_delta += after[passenger_id]-drop_off_time
+            existing_passenger_delta += after[passenger_id]-drop_off_time
         
-        return new_passenger_duration+exsisting_passenger_delta
+        return new_passenger_duration + existing_passenger_delta
     
     def select_elevator(self, passenger, elevators)->Elevator:
         

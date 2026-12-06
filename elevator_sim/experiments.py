@@ -14,7 +14,7 @@ def main():
     capacity = 8
     passenger_count = 100
     arrival_window = 200
-    max_wait_time = 600
+    priority_threshold = 600
     seed = 42
 
     traffic_patterns = [
@@ -39,14 +39,14 @@ def main():
             num_floors,
             num_elevators,
             capacity,
-            max_wait_time
+            priority_threshold
         )
 
         display_results(results)
 
 
 def run_benchmark(requests, num_floors, num_elevators,
-                  capacity, max_wait_time=50) -> dict:
+                  capacity, priority_threshold=600) -> dict:
     
     dispatchers = {
         "RoundRobin": RoundRobinDispatcher(),
@@ -56,7 +56,7 @@ def run_benchmark(requests, num_floors, num_elevators,
     results = {}
     
     for name, dispatcher in dispatchers.items():
-        simulation = Simulation(num_floors, num_elevators, capacity, dispatcher, max_wait_time)
+        simulation = Simulation(num_floors, num_elevators, capacity, dispatcher, priority_threshold)
         start_time = perf_counter()
         simulation.run(requests)
         execution_time_ms = (perf_counter()-start_time)*1000
@@ -127,7 +127,7 @@ def run_scalability_benchmark():
     ]
 
     capacity = 8
-    max_wait_time = 600
+    priority_threshold = 600
     seed = 42
 
     for name, floors, elevators, passengers, window in scenarios:
@@ -149,7 +149,7 @@ def run_scalability_benchmark():
             floors,
             elevators,
             capacity,
-            max_wait_time
+            priority_threshold
         )
 
         display_results(results)

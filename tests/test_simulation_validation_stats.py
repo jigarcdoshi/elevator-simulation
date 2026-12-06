@@ -9,7 +9,7 @@ from elevator_sim.stats import summarize
 
 def create_simulation(**overrides):
     config = dict(num_floors=10, num_elevators=1, capacity=3,
-                  dispatcher=RoundRobinDispatcher(), max_wait_time=50)
+                  dispatcher=RoundRobinDispatcher(), priority_threshold=600)
     config.update(overrides)
     return Simulation(**config)
 
@@ -18,7 +18,7 @@ def create_simulation(**overrides):
     {'num_floors': 1},
     {'num_elevators': 0},
     {'capacity': 0},
-    {'max_wait_time': -1},
+    {'priority_threshold': -1},
 ], ids=['floors', 'elevators', 'capacity', 'wait-threshold'])
 def test_invalid_configuration(overrides):
     with pytest.raises(ValueError):

@@ -10,7 +10,7 @@ from elevator_sim.dispatchers import (
 
 
 def test_priority_activates_at_threshold():
-    car = Elevator(0, 2, 10, max_wait_time=5)
+    car = Elevator(0, 2, 10, priority_threshold=5)
     oldest = Passenger(Request(10, 'old', 3, 7))
     newer = Passenger(Request(11, 'new', 3, 8))
     car.assign(oldest)
@@ -21,7 +21,7 @@ def test_priority_activates_at_threshold():
 
 
 def test_priority_blocks_pickups_and_ignores_waiting_targets():
-    car = Elevator(0, 3, 10, start_floor=5, max_wait_time=3)
+    car = Elevator(0, 3, 10, start_floor=5, priority_threshold=3)
     car.direction = Direction.UP
     onboard = Passenger(Request(0, 'onboard', 1, 3))
     oldest = Passenger(Request(1, 'old', 2, 4))
@@ -37,7 +37,7 @@ def test_priority_blocks_pickups_and_ignores_waiting_targets():
 
 
 def test_priority_routes_directly_to_oldest():
-    car = Elevator(0, 3, 10, start_floor=5, max_wait_time=3)
+    car = Elevator(0, 3, 10, start_floor=5, priority_threshold=3)
     car.direction = Direction.UP
     oldest = Passenger(Request(0, 'old', 2, 4))
     newer = Passenger(Request(3, 'new', 5, 9))
@@ -51,7 +51,7 @@ def test_priority_routes_directly_to_oldest():
 
 
 def test_priority_boards_only_oldest_then_resumes_normal_pickups():
-    car = Elevator(0, 3, 10, start_floor=2, max_wait_time=5)
+    car = Elevator(0, 3, 10, start_floor=2, priority_threshold=5)
     car.direction = Direction.DOWN
     oldest = Passenger(Request(0, 'old', 2, 6))
     same_floor = Passenger(Request(4, 'same', 2, 7))
@@ -85,7 +85,7 @@ def sustained_traffic():
 def test_starvation_prevention_under_sustained_traffic(dispatcher_cls):
     # Compare identical finite traffic with early versus effectively disabled aging.
     def run(threshold):
-        sim = Simulation(10, 1, 1, dispatcher_cls(), max_wait_time=threshold)
+        sim = Simulation(10, 1, 1, dispatcher_cls(), priority_threshold=threshold)
         sim.run(sustained_traffic())
         assert all(p.state == PassengerState.ARRIVED for p in sim.passengers)
         return {p.request.passenger_id: p for p in sim.passengers}
@@ -102,7 +102,7 @@ def test_starvation_prevention_under_sustained_traffic(dispatcher_cls):
 
 
 def test_projection_matches_actual_fairness_schedule():
-    sim = Simulation(10, 1, 1, RoundRobinDispatcher(), max_wait_time=0)
+    sim = Simulation(10, 1, 1, RoundRobinDispatcher(), priority_threshold=0)
     requests = [Request(0, 'P1', 1, 4), Request(0, 'P2', 2, 3)]
     car = sim.elevators[0]
     for request in requests:
@@ -113,6 +113,6 @@ def test_projection_matches_actual_fairness_schedule():
     assert len(car.waiting_passengers) == 2
     assert not car.boarded_passengers
     # Use a fresh simulation so projection setup cannot affect the actual run.
-    actual = Simulation(10, 1, 1, RoundRobinDispatcher(), max_wait_time=0)
+    actual = Simulation(10, 1, 1, RoundRobinDispatcher(), priority_threshold=0)
     actual.run(requests)
     assert projected == {p.request.passenger_id: p.drop_off_time for p in actual.passengers}
