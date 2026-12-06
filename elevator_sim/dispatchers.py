@@ -48,8 +48,34 @@ class NearestElevatorDispatcher(Dispatcher):
 class CostBasedDispatcher(Dispatcher):
     def __init__(self):
             pass 
+    
+    def calculate_cost(self, elevator:Elevator, passenger:Passenger):
+        current_time = passenger.request.time
+        new_passenger_id = passenger.request.passenger_id
+                
+                
+        before = elevator.project(current_time)
+        after = elevator.project(current_time, passenger)
         
+        exsisting_passenger_delta = 0 
+        
+        new_passenger_duration = after[new_passenger_id]-current_time
+        
+        for passenger_id, drop_off_time in before.items(): 
+            exsisting_passenger_delta += after[passenger_id]-drop_off_time
+        
+        return new_passenger_duration+exsisting_passenger_delta
+    
     def select_elevator(self, passenger, elevators)->Elevator:
-        pass 
+        
+        selected = elevators[0]
+        min_cost = float("inf")
+        for elevator in elevators:
+            cost = self.calculate_cost(elevator, passenger)
+            if cost < min_cost: 
+                min_cost = cost 
+                selected = elevator    
+        
+        return selected
         
         

@@ -7,9 +7,11 @@ import logging
 logger = logging.getLogger(__name__)
  
 class Simulation(): 
-    def __init__(self, num_floors, num_elevators, capacity, dispatcher:Dispatcher):
+    def __init__(self, num_floors, num_elevators, capacity, dispatcher:Dispatcher, max_wait_time=600):
         self.current_time = 0
         self.dispatcher = dispatcher
+        if max_wait_time < 0: 
+            raise ValueError("Maximum wait time cannot be negative")
         if num_floors < 2: 
             raise ValueError(f"Building Configuration issue: num of floors less than 2")
         self.num_floors = num_floors
@@ -24,7 +26,7 @@ class Simulation():
         
         self.elevators = []
         for i in range(num_elevators):
-            elevator = Elevator(elevator_id=i, capacity=capacity, max_floor=num_floors)
+            elevator = Elevator(elevator_id=i, capacity=capacity, max_floor=num_floors, max_wait_time=max_wait_time)
             self.elevators.append(elevator)
 
         self.position_history = []
@@ -88,7 +90,7 @@ class Simulation():
             # handling passenger pickup and drop off and updating elevator's state 
             # i.e next direcion, capacity and passenger list
             for elevator in self.elevators:
-                dropped, boarded = elevator.service_floor()
+                dropped, boarded = elevator.service_floor(self.current_time)
 
                 for passenger in dropped:
                     passenger.arrive(self.current_time)

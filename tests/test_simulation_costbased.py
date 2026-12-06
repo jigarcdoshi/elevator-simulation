@@ -1,11 +1,13 @@
+"""Simulation regression and strategy-specific tests for CostBasedDispatcher."""
+
 from elevator_sim.simulation import Simulation
-from elevator_sim.models import Request, PassengerState
-from elevator_sim.dispatchers import RoundRobinDispatcher
+from elevator_sim.models import Request, PassengerState, Passenger, Direction
+from elevator_sim.dispatchers import CostBasedDispatcher
 
 
 def create_simulation(num_elevators=1, capacity=3):
     return Simulation(num_floors=10, num_elevators=num_elevators,
-                      capacity=capacity, dispatcher=RoundRobinDispatcher())
+                      capacity=capacity, dispatcher=CostBasedDispatcher())
 
 
 def assert_journey(passenger, pickup, drop_off):
@@ -58,11 +60,13 @@ def test_multiple_elevators():
     sim.run([Request(0, 'P1', 1, 5), Request(0, 'P2', 1, 3),
              Request(0, 'P3', 1, 7)])
     p1, p2, p3 = sim.passengers
-    assert [p.assigned_elevator for p in sim.passengers] == [0, 1, 0]
+    # At t=0 both cars are idle at floor 1. With sufficient capacity,
+    # these compatible requests tie on score/cost; first car wins ties.
+    assert [p.assigned_elevator for p in sim.passengers] == [0, 0, 0]
     assert_journey(p1, 0, 4)
     assert_journey(p2, 0, 2)
     assert_journey(p3, 0, 6)
-    assert sim.position_history[-1] == (6, [7, 3])
+    assert sim.position_history[-1] == (6, [7, 1])
 
 
 def test_different_arrival_times():
@@ -120,3 +124,71 @@ def test_mixed_complex_traffic():
                             for p in sim.passengers)
             assert occupancy <= 2
     assert all(not e.waiting_passengers and not e.boarded_passengers for e in sim.elevators)
+
+
+
+def test_projection_matches_real_simulation_at_nonzero_time():
+    sim = create_simulation()
+    elevator = sim.elevators[0]
+    passenger = Passenger(Request(1200, 'P1', 3, 6))
+    assert elevator.project(1200, passenger) == {'P1': 1205}
+    sim.run([passenger.request])
+    assert_journey(sim.passengers[0], 1202, 1205)
+
+
+def test_projection_does_not_mutate_original_state():
+    sim = create_simulation(capacity=2)
+    elevator = sim.elevators[0]
+    onboard = Passenger(Request(0, 'P1', 1, 5))
+    onboard.assigned_elevator = elevator.elevator_id
+    onboard.board(0)
+    waiting = Passenger(Request(0, 'P2', 3, 7))
+    waiting.assigned_elevator = elevator.elevator_id
+    elevator.current_floor = 2
+    elevator.direction = Direction.UP
+    elevator.boarded_passengers.append(onboard)
+    elevator.assign(waiting)
+    extra = Passenger(Request(1, 'P3', 4, 6))
+    original_boarded = elevator.boarded_passengers
+    original_waiting = elevator.waiting_passengers
+    snapshots = [vars(p).copy() for p in (onboard, waiting, extra)]
+
+    before = elevator.project(1)
+    after = elevator.project(1, extra)
+    assert before == {'P1': 4, 'P2': 6}
+    assert set(after) == {'P1', 'P2', 'P3'}
+    assert elevator.project(1) == before
+    assert elevator.current_floor == 2
+    assert elevator.direction == Direction.UP
+    assert elevator.boarded_passengers is original_boarded
+    assert elevator.waiting_passengers is original_waiting
+    assert original_boarded == [onboard]
+    assert original_waiting == [waiting]
+    assert [vars(p) for p in (onboard, waiting, extra)] == snapshots
+
+
+def test_cost_includes_delay_to_existing_passenger():
+    sim = create_simulation(capacity=1)
+    elevator = sim.elevators[0]
+    existing = Passenger(Request(0, 'P1', 5, 6))
+    existing.assigned_elevator = elevator.elevator_id
+    elevator.assign(existing)
+    extra = Passenger(Request(0, 'P2', 2, 10))
+    assert elevator.project(0) == {'P1': 5}
+    assert elevator.project(0, extra) == {'P2': 9, 'P1': 15}
+    # New journey = 9; existing passenger delay = 15 - 5 = 10.
+    assert sim.dispatcher.calculate_cost(elevator, extra) == 19
+
+
+def test_cost_prefers_farther_car_when_closer_car_is_full():
+    sim = create_simulation(num_elevators=2, capacity=1)
+    sim.run([Request(0, 'P1', 1, 10), Request(2, 'P2', 3, 4)])
+    p1, p2 = sim.passengers
+    assert [p.assigned_elevator for p in sim.passengers] == [0, 1]
+    assert_journey(p1, 0, 9)
+    assert_journey(p2, 4, 5)
+
+
+def test_empty_projection():
+    sim = create_simulation()
+    assert sim.elevators[0].project(1200) == {}

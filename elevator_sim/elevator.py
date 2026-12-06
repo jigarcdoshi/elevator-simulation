@@ -2,11 +2,12 @@ import copy
 from .models import Passenger, Direction
 
 class Elevator(): 
-    def __init__(self, elevator_id, capacity, max_floor, start_floor=1): 
+    def __init__(self, elevator_id, capacity, max_floor, start_floor=1, max_wait_time=600): 
         self.elevator_id = elevator_id
         self.capacity = capacity
         self.current_floor = start_floor 
         self.max_floor = max_floor
+        self.max_wait_time = max_wait_time
         self.direction = Direction.IDLE 
         self.boarded_passengers:list[Passenger] = []
         self.waiting_passengers:list[Passenger] = []  
@@ -33,10 +34,35 @@ class Elevator():
                 return passenger.direction
 
         return Direction.IDLE
-                
-    def next_direction(self) -> Direction:
-        targets = self.target_floors
+    
+    def get_priority_passenger(self, current_time:int)->Passenger | None:
+        if self.waiting_passengers:
+            first_waiting_passenger = self.waiting_passengers[0]
+            first_waiting_passenger_time = first_waiting_passenger.request.time
+            
+            return ( first_waiting_passenger
+                if current_time-first_waiting_passenger_time >= self.max_wait_time else None)
+        return None
+    
+    def get_priority_direction(self, priorty_passenger:Passenger) -> Direction:
+        # Has boarded passengers	Continue serving existing drop-off floors only
+        if self.boarded_passengers:
+            return self.next_direction(drop_off_only=True)
 
+        # Empty and not at priority passenger's source	Move directly toward their source
+        if self.current_floor < priorty_passenger.request.source:
+            return Direction.UP
+        elif self.current_floor > priorty_passenger.request.source:
+            return Direction.DOWN
+        else:
+            # Empty and at priority passenger's source	Return the priority passenger's desired direction
+            return priorty_passenger.direction
+        
+        
+    def next_direction(self, drop_off_only=False) -> Direction:
+        
+        targets = self.drop_off_floors if drop_off_only else self.target_floors
+        
         if not targets:
             return Direction.IDLE
 
@@ -51,7 +77,7 @@ class Elevator():
             return Direction.DOWN
 
         # Priority 2: Serve passengers at current floor
-        if self.available_capacity > 0:
+        if not drop_off_only and self.available_capacity > 0:
             local_direction = self.get_local_pickup_direction()
 
             if local_direction != Direction.IDLE:
@@ -98,18 +124,23 @@ class Elevator():
         self.boarded_passengers = remaining_passengers
         return drop_off_passenger_list
     
-    def pick_up(self)->list[Passenger]: 
+    def pick_up(self, priority_passenger: Passenger|None = None)->list[Passenger]: 
+        if priority_passenger is not None and self.boarded_passengers:
+            return [] 
+        
         pick_up_passenger_list = []
         remaining_waiting_passengers = []
-        
         
         for passenger in self.waiting_passengers:
             same_floor = passenger.request.source == self.current_floor
             matching_direction = passenger.direction == self.direction
             
+            allowed_to_board = ( priority_passenger is None or passenger is priority_passenger )
+            
             has_capacity = self.available_capacity > 0 
             
-            if same_floor and matching_direction and has_capacity:
+            if (same_floor and matching_direction 
+                and has_capacity and allowed_to_board):
                 pick_up_passenger_list.append(passenger)
                 self.boarded_passengers.append(passenger)
             else:
@@ -118,13 +149,21 @@ class Elevator():
         self.waiting_passengers = remaining_waiting_passengers
         return pick_up_passenger_list
     
-    def service_floor(self) -> tuple[list[Passenger], list[Passenger]]:
+    def service_floor(self, current_time) -> tuple[list[Passenger], list[Passenger]]:
+       
         dropped = self.drop_off()
-        self.direction = self.next_direction()
-        boarded = self.pick_up()
+
+        priority_passenger = self.get_priority_passenger(current_time)
+
+        if priority_passenger is not None:
+            self.direction = self.get_priority_direction(priority_passenger)
+        else:
+            self.direction = self.next_direction()
+
+        boarded = self.pick_up(priority_passenger)
 
         return dropped, boarded
-    
+        
     def clone(self)->"Elevator":
         cloned = copy.copy(self)
         cloned.boarded_passengers = list(self.boarded_passengers)
@@ -136,5 +175,34 @@ class Elevator():
         current_time: int,
         extra_passenger: Passenger | None = None
     ) -> dict[str, int]:
-        pass 
+        
+        clonedElevator = self.clone()
+        
+        if extra_passenger is not None: 
+            clonedElevator.assign(extra_passenger)
             
+        passenger_count = (
+            len(clonedElevator.waiting_passengers)
+            + len(clonedElevator.boarded_passengers)
+        )
+
+        max_time = current_time + 2 * clonedElevator.max_floor * max(1, passenger_count)
+                
+        drop_off_time_map = {} 
+        
+        while True: # for every time tick until all passengers are dropped and all requests are processed
+            if current_time > max_time:
+                raise RuntimeError(f"Simulation exceeded maximum time of {max_time} ticks")
+
+            dropped, _ = clonedElevator.service_floor(current_time)
+            
+            for passenger in dropped: 
+                drop_off_time_map[passenger.request.passenger_id] = current_time
+        
+            if not clonedElevator.waiting_passengers and not clonedElevator.boarded_passengers:
+                break
+            
+            clonedElevator.move()
+            current_time += 1 
+        
+        return drop_off_time_map
