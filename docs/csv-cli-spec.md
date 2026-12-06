@@ -17,7 +17,7 @@ python -m elevator_sim requests.csv --algorithm all
 | `--floors` | 20 |
 | `--elevators` | 4 |
 | `--capacity` | 8 |
-| `--max-wait-time` | 600 |
+| `--priority-threshold` | 600 |
 | `--algorithm` | all (or roundrobin, nearestcar, costbased) |
 | `--out` | output |
 

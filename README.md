@@ -16,7 +16,7 @@ Run a single strategy or change the building configuration:
 
 ```bash
 python -m elevator_sim requests.csv --algorithm costbased
-python -m elevator_sim requests.csv --floors 50 --elevators 8 --capacity 8 --max-wait-time 600 --algorithm all
+python -m elevator_sim requests.csv --floors 50 --elevators 8 --capacity 8 --priority-threshold 600 --algorithm all
 python -m elevator_sim --help
 ```
 
@@ -25,7 +25,7 @@ python -m elevator_sim --help
 | `--floors` | 20 | Number of floors, numbered from 1 |
 | `--elevators` | 4 | Number of elevators |
 | `--capacity` | 8 | Maximum onboard passengers per elevator |
-| `--max-wait-time` | 600 | Priority activation threshold in ticks |
+| `--priority-threshold` | 600 | Priority activation threshold in ticks |
 | `--algorithm` | all | `roundrobin`, `nearestcar`, `costbased`, or `all` |
 | `--out` | output | Output directory |
 

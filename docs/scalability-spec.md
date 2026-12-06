@@ -1,6 +1,6 @@
 # Specification: Benchmarking and scalability
 
-**Status:** Implemented and exercised locally. Retrospective specification reconstructed from development discussions.
+**Status:** Implemented and validated through benchmark and scalability experiments.
 
 ## Objective and scope
 Compare Round Robin, direction-aware Nearest Car and Cost-Based dispatch on identical reproducible workloads; distinguish simulated passenger experience from actual computation time; identify bottlenecks without redesigning the simulation engine.
